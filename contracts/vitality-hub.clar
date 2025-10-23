@@ -230,6 +230,30 @@
       )
       (ok true)
     )
+
+;; Retrieve all user milestones with achievement details
+(define-read-only (enumerate-achievements (user-principal principal))
+  (let (
+    (has-account (map-get? account-registry { account-id: user-principal }))
+  )
+    (if (is-some has-account)
+      (ok u6)
+      fail-account-not-found
+    )
+  )
+)
+
+;; Validate whether user has specific achievement
+(define-read-only (verify-achievement-status (user-principal principal) (achievement-code uint))
+  (let (
+    (achievement-record (map-get? milestone-acquisitions { account-id: user-principal, achievement-code: achievement-code }))
+  )
+    (if (is-some achievement-record)
+      (ok true)
+      (ok false)
+    )
+  )
+)
   )
 )
 

@@ -339,6 +339,130 @@ Clarinet.test({
 
 Clarinet.test({
   name: "Reject metric update with out-of-range value",
+
+
+Clarinet.test({
+  name: "Achievement enumeration returns valid count for registered user",
+  async fn(chain: Chain, accounts: Map<string, Account>) {
+    const achiever = accounts.get("wallet_21")!;
+    
+    // Create account
+    chain.mineBlock([
+      Tx.contractCall("vitality-hub", "log-daily-wellness", [
+        types.uint(8),
+        types.uint(2000),
+        types.uint(20)
+      ], achiever.address),
+    ]);
+    
+    // Enumerate achievements
+    let enumBlock = chain.mineBlock([
+      Tx.contractCall("vitality-hub", "enumerate-achievements", [
+        types.principal(achiever.address)
+      ], achiever.address),
+    ]);
+    
+    assertEquals(enumBlock.receipts[0].result.includes("ok"), true);
+  },
+});
+
+Clarinet.test({
+  name: "Verify achievement status returns false for unearnedmilestone",
+  async fn(chain: Chain, accounts: Map<string, Account>) {
+    const checker = accounts.get("wallet_22")!;
+    
+    // Create account
+    chain.mineBlock([
+      Tx.contractCall("vitality-hub", "log-daily-wellness", [
+        types.uint(5),
+        types.uint(1500),
+        types.uint(10)
+      ], checker.address),
+    ]);
+    
+    // Check for achievement not yet earned
+    let statusBlock = chain.mineBlock([
+      Tx.contractCall("vitality-hub", "verify-achievement-status", [
+        types.principal(checker.address),
+        types.uint(4)
+      ], checker.address),
+    ]);
+    
+    assertEquals(statusBlock.receipts[0].result.includes("false"), true);
+  },
+});
+
+Clarinet.test({
+  name: "Boundary test - exact minimum rest hours equals zero",
+  async fn(chain: Chain, accounts: Map<string, Account>) {
+    const nightOwl = accounts.get("wallet_23")!;
+    
+    let block = chain.mineBlock([
+      Tx.contractCall("vitality-hub", "log-daily-wellness", [
+        types.uint(0),
+        types.uint(500),
+        types.uint(0)
+      ], nightOwl.address),
+    ]);
+    
+    assertEquals(block.receipts[0].result.includes("(ok"), true);
+  },
+});
+
+Clarinet.test({
+  name: "Configuration update overwrites previous health targets",
+  async fn(chain: Chain, accounts: Map<string, Account>) {
+    const adjustable = accounts.get("wallet_24")!;
+    
+    // First config
+    chain.mineBlock([
+      Tx.contractCall("vitality-hub", "configure-health-targets", [
+        types.uint(8),
+        types.uint(2500),
+        types.uint(30)
+      ], adjustable.address),
+    ]);
+    
+    // Update with new values
+    let updateBlock = chain.mineBlock([
+      Tx.contractCall("vitality-hub", "configure-health-targets", [
+        types.uint(9),
+        types.uint(3000),
+        types.uint(45)
+      ], adjustable.address),
+    ]);
+    
+    assertEquals(updateBlock.receipts[0].result, "(ok true)");
+  },
+});
+
+Clarinet.test({
+  name: "Wellness scoring reflects daily metric performance against objectives",
+  async fn(chain: Chain, accounts: Map<string, Account>) {
+    const performer = accounts.get("wallet_25")!;
+    
+    // Set targets
+    chain.mineBlock([
+      Tx.contractCall("vitality-hub", "configure-health-targets", [
+        types.uint(8),
+        types.uint(2000),
+        types.uint(30)
+      ], performer.address),
+    ]);
+    
+    // Log metrics
+    let metricsBlock = chain.mineBlock([
+      Tx.contractCall("vitality-hub", "log-daily-wellness", [
+        types.uint(8),
+        types.uint(2000),
+        types.uint(30)
+      ], performer.address),
+    ]);
+    
+    // Score should be updated
+    assertEquals(metricsBlock.receipts[0].result.includes("(ok"), true);
+  },
+});
   async fn(chain: Chain, accounts: Map<string, Account>) {
     const validator = accounts.get("wallet_16")!;
     
